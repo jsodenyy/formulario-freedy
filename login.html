@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div class="box" id="loginBox">
+    <h1>Login</h1>
+    <h3>Inicia sesión</h3>
+    <input type="email" id="logCorreo" placeholder="Correo"><br>
+    <input type="password" id="logPass" placeholder="Contraseña"><br>
+    <button onclick="login()">Iniciar Sesión</button>
+    <span class="link" onclick="mostrarRegistro()">¿No tienes cuenta? Regístrate</span>
+  </div>
+
+  <div class="box" id="registroBox">
+    <h1>Registro</h1>
+    <h3>Crear cuenta</h3>
+    <input type="text" id="regNombre" placeholder="Nombre"><br>
+    <input type="email" id="regCorreo" placeholder="Correo"><br>
+    <input type="password" id="regPass" placeholder="Contraseña"><br>
+    <button onclick="registrar()">Registrarse</button>
+    <span class="link" onclick="mostrarLogin()">Volver al Login</span>
+  </div>
+
+  <p id="mensaje"></p>
+
+  <!-- Importamos CryptoJS para encriptar -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+  <script>
+    const URL = "https://script.google.com/macros/s/AKfycby5ysV7pJZfpDecqczvc-bzoR6t_aNgr1NQEU5bPlh83S3LZVw_ihKODnT9tMyGgcjLJg/exec";
+
+    // Función para encriptar contraseña
+    function encryptPassword(password) {
+      return CryptoJS.SHA256(password).toString();
+    }
+
+    function registrar() {
+      const nombre = document.getElementById("regNombre").value;
+      const correo = document.getElementById("regCorreo").value;
+      const contrasena = document.getElementById("regPass").value;
+
+      if (!nombre || !correo || !contrasena) {
+        document.getElementById("mensaje").innerText = "⚠️ Todos los campos son obligatorios";
+        return;
+      }
+
+      const hashedPass = encryptPassword(contrasena);
+
+      fetch(URL, {
+        method: "POST",
+        body: JSON.stringify({
+          tipo: "registro",
+          nombre: nombre,
+          correo: correo,
+          contrasena: hashedPass
+        })
+      })
+      .then(res => res.text())
+      .then(txt => {
+        if (txt.includes("ya está registrado")) {
+          document.getElementById("mensaje").innerText = "⚠️ Este correo ya tiene una cuenta";
+        } else {
+          document.getElementById("mensaje").innerText = txt; // Registro exitoso
+          // Limpiar campos tras registro
+          document.getElementById("regNombre").value = "";
+          document.getElementById("regCorreo").value = "";
+          document.getElementById("regPass").value = "";
+        }
+      });
+    }
+
+    function login() {
+      const correo = document.getElementById("logCorreo").value;
+      const contrasena = document.getElementById("logPass").value;
+
+      if (!correo || !contrasena) {
+        document.getElementById("mensaje").innerText = "⚠️ Todos los campos son obligatorios";
+        return;
+      }
+
+      const hashedPass = encryptPassword(contrasena);
+
+      fetch(URL, {
+        method: "POST",
+        body: JSON.stringify({
+          tipo: "login",
+          correo: correo,
+          contrasena: hashedPass
+        })
+      })
+      .then(res => res.text())
+      .then(txt => document.getElementById("mensaje").innerText = txt);
+    }
+
+    function mostrarRegistro() {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("registroBox").style.display = "block";
+      document.getElementById("mensaje").innerText = "";
+    }
+
+    function mostrarLogin() {
+      document.getElementById("loginBox").style.display = "block";
+      document.getElementById("registroBox").style.display = "none";
+      document.getElementById("mensaje").innerText = "";
+    }
+  </script>
+</body>
+</html>
